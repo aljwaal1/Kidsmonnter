@@ -373,6 +373,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _buildMandatorySetupScreen() {
     final status = _status!;
+    final scheme = Theme.of(context).colorScheme;
+    // Present the existing prerequisites; this does not start protection or
+    // grant any permission.
+    final checks = [
+      _devicePolicy.adminActive,
+      _uninstallGuardEnabled,
+      status.overlayAllowed,
+      _batteryOptimizationIgnored,
+      _exactAlarmAllowed,
+    ];
+    final completed = checks.where((ready) => ready).length;
+    final completionLabel =
+        'الصلاحيات المستوفاة: $completed من ${checks.length}';
     Widget item({
       required bool ready,
       required String title,
@@ -387,8 +400,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                ready ? Icons.check_circle : Icons.error_outline,
-                color: ready ? Colors.green : Colors.orange,
+                ready ? Icons.check_circle : Icons.info_outline,
+                color: ready ? scheme.primary : scheme.tertiary,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -398,6 +411,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Text(title,
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: ready
+                            ? scheme.primaryContainer
+                            : scheme.tertiaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        child: Text(
+                          ready ? 'مفعّلة' : 'بحاجة إلى تفعيل',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: ready
+                                ? scheme.onPrimaryContainer
+                                : scheme.onTertiaryContainer,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     Text(subtitle),
                     if (!ready) ...[
                       const SizedBox(height: 10),
@@ -421,19 +456,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Icon(Icons.admin_panel_settings_outlined, size: 64),
+            const Icon(Icons.admin_panel_settings_outlined, size: 48),
             const SizedBox(height: 12),
             const Text(
               'يجب إكمال هذه الصلاحيات لتبدأ الحماية',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
+            const SizedBox(height: 12),
+            Card(
+              color: scheme.primaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'إكمال إعداد الحماية',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(completionLabel,
+                        style: TextStyle(color: scheme.onPrimaryContainer)),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: completed / checks.length,
+                      semanticsLabel: 'تقدّم استيفاء الصلاحيات',
+                      color: scheme.primary,
+                      backgroundColor: scheme.surface,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'منع الحذف على مستوى النظام يتطلب وضع «مالك الجهاز».',
+                      style: TextStyle(color: scheme.onPrimaryContainer),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             const SizedBox(height: 8),
             const Text(
               'لا يمكن استخدام التطبيق قبل إكمال صلاحيات الحماية. هذه الخطوات ضرورية حتى يستمر احتساب الوقت ولا يوقف نظام الهاتف خدمة الحماية.',
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             item(
               ready: _devicePolicy.adminActive,
               title: 'منع حذف التطبيق',
